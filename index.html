@@ -16,8 +16,8 @@
     <meta property="og:type" content="website" />
     <title>情绪熨斗铺｜把皱巴巴的今天熨平</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=20261223-2" />
-    <script src="app.js?v=20261223-2" defer></script>
+    <link rel="stylesheet" href="styles.css?v=20261223-3" />
+    <script src="app.js?v=20261223-3" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#game">直接开始熨</a>
@@ -97,9 +97,20 @@
               height="840"
               aria-hidden="true"
             ></canvas>
+            <canvas
+              class="finish-canvas"
+              id="finishCanvas"
+              width="1120"
+              height="1120"
+              aria-hidden="true"
+            ></canvas>
             <div class="finish-stamp" aria-hidden="true">
               <span>已熨平</span>
               <small>100%</small>
+            </div>
+            <div class="reveal-caption" aria-hidden="true">
+              <span>治愈签已展开</span>
+              <strong id="revealCaptionText">今天先不内耗</strong>
             </div>
             <div class="idle-cue" id="idleCue" aria-hidden="true">
               <svg viewBox="0 0 96 34">

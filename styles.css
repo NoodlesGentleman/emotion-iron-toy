@@ -588,6 +588,24 @@ a:focus-visible,
   user-select: none;
 }
 
+.paper-board::before {
+  position: absolute;
+  z-index: 4;
+  inset: -42%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 248, 210, 0.92) 0,
+    rgba(243, 200, 90, 0.42) 24%,
+    rgba(233, 106, 67, 0.12) 46%,
+    transparent 66%
+  );
+  content: "";
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  transform: rotate(-18deg) scale(0.32);
+}
+
 .paper-board::after {
   position: absolute;
   z-index: 4;
@@ -604,7 +622,9 @@ a:focus-visible,
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 1;
   pointer-events: none;
+  transition: opacity 320ms ease;
   user-select: none;
 }
 
@@ -631,6 +651,35 @@ a:focus-visible,
 
 .paper-board.is-finished .result-art {
   animation: art-arrive 700ms var(--ease-out) both;
+}
+
+.finish-canvas {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 360ms ease;
+}
+
+.paper-board.has-webgl-finish .finish-canvas {
+  opacity: 1;
+}
+
+.paper-board.has-webgl-finish .result-art {
+  opacity: 0;
+  animation: none;
+}
+
+.paper-board.is-revealing {
+  animation: board-reveal-glow 1.45s var(--ease-out) both;
+}
+
+.paper-board.is-revealing::before {
+  animation: reveal-halo-sweep 1.45s var(--ease-out) both;
 }
 
 .finish-stamp {
@@ -675,7 +724,55 @@ a:focus-visible,
 }
 
 .paper-board.is-finished .finish-stamp {
-  animation: stamp-in 520ms 180ms var(--ease-out) both;
+  animation: stamp-in 680ms 320ms var(--ease-out) both;
+}
+
+.reveal-caption {
+  position: absolute;
+  z-index: 6;
+  bottom: 6%;
+  left: 6%;
+  display: grid;
+  max-width: 74%;
+  padding: 10px 16px 11px;
+  border-left: 3px solid var(--butter);
+  border-radius: 3px 14px 14px 3px;
+  background: linear-gradient(
+    100deg,
+    rgba(15, 47, 45, 0.94),
+    rgba(15, 47, 45, 0.74)
+  );
+  box-shadow: 0 12px 26px rgba(5, 25, 24, 0.28);
+  color: var(--paper-light);
+  gap: 3px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(18px) scale(0.94);
+  transform-origin: left bottom;
+  backdrop-filter: blur(8px);
+}
+
+.reveal-caption span {
+  color: var(--butter);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  line-height: 1;
+}
+
+.reveal-caption strong {
+  overflow: hidden;
+  font-family: var(--serif);
+  font-size: clamp(13px, 1.35vw, 17px);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paper-board.is-revealing .reveal-caption {
+  animation: caption-unfold 720ms 560ms var(--ease-out) both;
 }
 
 .idle-cue {
@@ -1009,6 +1106,10 @@ kbd {
   backdrop-filter: blur(9px);
 }
 
+.modal[open]::backdrop {
+  animation: backdrop-in 240ms ease both;
+}
+
 .modal[open] {
   animation: modal-in 260ms var(--ease-out) both;
 }
@@ -1126,6 +1227,7 @@ kbd {
   width: min(calc(100vw - 24px), 520px);
   padding: 14px 14px 20px;
   border-radius: 28px;
+  transform-style: preserve-3d;
 }
 
 .result-sheet .dialog-close {
@@ -1137,11 +1239,24 @@ kbd {
 }
 
 .share-art-frame {
+  --shine-left: 118%;
+  --shine-opacity: 0;
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
   position: relative;
   overflow: hidden;
   aspect-ratio: 1.14 / 1;
   border-radius: 19px;
   background: var(--paper);
+  transform: perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y))
+    scale(0.995);
+  transform-style: preserve-3d;
+  transition: transform 210ms var(--ease-out);
+  will-change: transform;
+}
+
+.share-art-frame.is-tilting {
+  transition: transform 80ms linear;
 }
 
 .share-art-frame img {
@@ -1151,8 +1266,32 @@ kbd {
   object-fit: cover;
 }
 
+.share-art-frame::before {
+  position: absolute;
+  z-index: 2;
+  top: -30%;
+  bottom: -30%;
+  left: var(--shine-left);
+  width: 34%;
+  background: linear-gradient(
+    100deg,
+    transparent 8%,
+    rgba(255, 253, 236, 0.62) 49%,
+    transparent 91%
+  );
+  content: "";
+  mix-blend-mode: screen;
+  opacity: var(--shine-opacity);
+  pointer-events: none;
+  transform: translateX(-50%) skewX(-15deg);
+  transition:
+    left 100ms linear,
+    opacity 180ms ease;
+}
+
 .share-art-frame::after {
   position: absolute;
+  z-index: 1;
   inset: 0;
   border: 1px solid rgba(25, 51, 49, 0.12);
   border-radius: inherit;
@@ -1163,7 +1302,7 @@ kbd {
 
 .share-stamp {
   position: absolute;
-  z-index: 1;
+  z-index: 3;
   right: 16px;
   bottom: 16px;
   padding: 7px 11px;
@@ -1175,6 +1314,38 @@ kbd {
   font-weight: 800;
   letter-spacing: 0.07em;
   backdrop-filter: blur(5px);
+}
+
+.result-sheet.is-revealing .share-art-frame {
+  animation: result-art-in 780ms var(--ease-out) both;
+}
+
+.result-sheet.is-revealing .share-art-frame::before {
+  animation: share-sheen 1.05s 300ms var(--ease-out) both;
+}
+
+.result-sheet.is-revealing .share-stamp {
+  animation: share-stamp-in 520ms 520ms var(--ease-out) both;
+}
+
+.result-sheet.is-revealing .result-copy > * {
+  animation: copy-rise 620ms var(--ease-out) both;
+}
+
+.result-sheet.is-revealing .result-copy > :nth-child(1) {
+  animation-delay: 160ms;
+}
+
+.result-sheet.is-revealing .result-copy > :nth-child(2) {
+  animation-delay: 250ms;
+}
+
+.result-sheet.is-revealing .result-copy > :nth-child(3) {
+  animation-delay: 340ms;
+}
+
+.result-sheet.is-revealing .result-actions {
+  animation: copy-rise 620ms 430ms var(--ease-out) both;
 }
 
 .result-copy {
@@ -1301,6 +1472,136 @@ kbd {
   color: white;
   font-size: 14px;
   text-align: center;
+}
+
+@keyframes board-reveal-glow {
+  0% {
+    box-shadow:
+      0 4px 0 #c8b99f,
+      0 24px 38px rgba(4, 23, 21, 0.38);
+  }
+  38% {
+    box-shadow:
+      0 4px 0 #c8b99f,
+      0 30px 54px rgba(4, 23, 21, 0.4),
+      0 0 0 18px rgba(255, 238, 178, 0.2),
+      0 0 58px rgba(255, 214, 108, 0.34);
+  }
+  72% {
+    box-shadow:
+      0 4px 0 #c8b99f,
+      0 27px 46px rgba(4, 23, 21, 0.39),
+      0 0 0 8px rgba(255, 238, 178, 0.1),
+      0 0 36px rgba(255, 214, 108, 0.18);
+  }
+  100% {
+    box-shadow:
+      0 4px 0 #c8b99f,
+      0 24px 38px rgba(4, 23, 21, 0.38);
+  }
+}
+
+@keyframes reveal-halo-sweep {
+  0% {
+    opacity: 0;
+    transform: rotate(-18deg) scale(0.32);
+  }
+  25% {
+    opacity: 0.88;
+  }
+  58% {
+    opacity: 0.44;
+    transform: rotate(4deg) scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(24deg) scale(1.42);
+  }
+}
+
+@keyframes caption-unfold {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+  }
+  64% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes result-art-in {
+  0% {
+    opacity: 0;
+    filter: saturate(0.75) brightness(1.08);
+    transform: perspective(900px) translateY(20px) rotateX(-8deg) scale(0.93);
+  }
+  66% {
+    opacity: 1;
+    filter: saturate(1.04) brightness(1.01);
+    transform: perspective(900px) translateY(-3px) rotateX(1.5deg) scale(1.006);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+    transform: perspective(900px) rotateX(0) rotateY(0) scale(0.995);
+  }
+}
+
+@keyframes share-sheen {
+  0% {
+    left: -26%;
+    opacity: 0;
+  }
+  16% {
+    opacity: 0.85;
+  }
+  82% {
+    opacity: 0.72;
+  }
+  100% {
+    left: 126%;
+    opacity: 0;
+  }
+}
+
+@keyframes share-stamp-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(1.35) rotate(5deg);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(-1px) scale(0.96) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0);
+  }
+}
+
+@keyframes copy-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes status-breathe {

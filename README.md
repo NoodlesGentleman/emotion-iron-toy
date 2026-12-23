@@ -8,6 +8,9 @@
 - 聚焦画布后按住空格自动熨平
 - Web Audio 合成的蒸汽、纸张和解压提示音，无外部音频文件
 - 4 张原创 SVG 治愈插画与对应情绪文案
+- Three.js 按需加载的 3D 揭晓动画：悬浮卡片、星屑粒子、扫光与鼠标视差
+- 结果弹层 3D 倾斜、动态反光和分段入场动画
+- WebGL 不可用或开启减少动态效果时自动使用静态回退
 - 完成结果弹层与 PNG 结果卡下载
 - 本地记录今日已熨平数量与声音偏好
 - 桌面端、平板和手机响应式布局
@@ -54,7 +57,9 @@ npx serve .
 - 替换原创插画：替换 `assets/illustrations/` 中的 SVG 文件，或改成同尺寸 PNG/WebP。
 - 调整配色与字体：编辑 `styles.css` 顶部的 CSS 变量。
 - 调整熨烫速度与完成阈值：编辑 `app.js` 中的 `FINISH_THRESHOLD`、`ERASER_RADIUS` 和 `AUTO_SPEED`。
+- 调整 3D 完成动画：编辑 `reveal-three.js` 中的相机、粒子、悬浮与扫光参数。
+- Three.js 使用 MIT 许可证，许可证文本位于 `assets/vendor/THREE-LICENSE.txt`。
 
 ## 浏览器支持
 
-建议使用近两年的 Chrome、Edge、Firefox 或 Safari。需要 JavaScript、Canvas 2D 和 Pointer Events。
+建议使用近两年的 Chrome、Edge、Firefox 或 Safari。需要 JavaScript、Canvas 2D 和 Pointer Events；WebGL 用于完成动画增强，不可用时会自动降级。

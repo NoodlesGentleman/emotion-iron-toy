@@ -44,7 +44,9 @@
     board: document.querySelector("#paperBoard"),
     playArea: document.querySelector("#playArea"),
     canvas: document.querySelector("#wrinkleCanvas"),
+    finishCanvas: document.querySelector("#finishCanvas"),
     resultArt: document.querySelector("#resultArt"),
+    revealCaptionText: document.querySelector("#revealCaptionText"),
     worrySlip: document.querySelector("#worrySlip"),
     worryText: document.querySelector("#worryText"),
     taskTag: document.querySelector("#taskTag"),
@@ -60,6 +62,8 @@
     howButton: document.querySelector("#howButton"),
     howDialog: document.querySelector("#howDialog"),
     resultDialog: document.querySelector("#resultDialog"),
+    resultSheet: document.querySelector(".result-sheet"),
+    shareArtFrame: document.querySelector(".share-art-frame"),
     shareArt: document.querySelector("#shareArt"),
     shareTag: document.querySelector("#shareTag"),
     shareWorry: document.querySelector("#shareWorry"),
@@ -113,10 +117,14 @@
     autoLastCycle: 0,
     toastTimer: 0,
     saveTimer: 0,
+    revealRequest: 0,
+    resultRevealTimer: 0,
   };
 
   const autoPath = buildAutoPath();
   const autoSegments = buildPathSegments(autoPath);
+  let revealRuntimePromise = null;
+  let revealRuntime = null;
 
   const audio = {
     context: null,
@@ -125,6 +133,72 @@
     gain: null,
     filter: null,
   };
+
+  function loadRevealRuntime() {
+    if (!revealRuntimePromise) {
+      revealRuntimePromise = import("./reveal-three.js?v=20261223-3")
+        .then(({ createFinishReveal }) => {
+          revealRuntime = createFinishReveal({
+            canvas: dom.finishCanvas,
+            board: dom.board,
+          });
+          return revealRuntime;
+        })
+        .catch(() => null);
+    }
+    return revealRuntimePromise;
+  }
+
+  function preloadRevealRuntime() {
+    const startPreload = () => {
+      loadRevealRuntime();
+    };
+    if ("requestIdleCallback" in window) {
+      window.requestIdleCallback(startPreload, { timeout: 1200 });
+    } else {
+      window.setTimeout(startPreload, 350);
+    }
+  }
+
+  function stopFinishReveal() {
+    if (revealRuntime) {
+      revealRuntime.stop();
+      revealRuntime.resetPointer();
+    }
+    dom.board.classList.remove("has-webgl-finish", "is-revealing");
+  }
+
+  async function startFinishReveal(card, requestId) {
+    const runtime = await loadRevealRuntime();
+    if (
+      !runtime ||
+      requestId !== state.revealRequest ||
+      !state.completed ||
+      state.currentCard.id !== card.id
+    ) {
+      if (requestId === state.revealRequest && state.completed) {
+        spawnPaperBits();
+      }
+      return;
+    }
+    try {
+      await runtime.prepareTexture(card.art);
+      if (
+        requestId !== state.revealRequest ||
+        !state.completed ||
+        state.currentCard.id !== card.id
+      ) {
+        return;
+      }
+      dom.board.classList.add("has-webgl-finish");
+      runtime.play();
+    } catch {
+      if (requestId === state.revealRequest && state.completed) {
+        dom.board.classList.remove("has-webgl-finish");
+        spawnPaperBits();
+      }
+    }
+  }
 
   function readSoundPreference() {
     try {
@@ -509,6 +583,14 @@
   }
 
   function handlePointerMove(event) {
+    if (state.completed) {
+      if (event.pointerType === "mouse" && revealRuntime) {
+        const point = eventToNormalizedPoint(event);
+        revealRuntime.setPointer((point.x - 0.5) * 2, (point.y - 0.5) * 2);
+      }
+      return;
+    }
+
     if (!state.completed && state.dragging && event.pointerId === state.activePointerId) {
       event.preventDefault();
       const nextPoint = eventToNormalizedPoint(event);
@@ -556,6 +638,12 @@
   }
 
   function handlePointerLeave(event) {
+    if (state.completed) {
+      if (revealRuntime) {
+        revealRuntime.resetPointer();
+      }
+      return;
+    }
     if (!state.dragging && event.pointerType === "mouse" && !state.autoIroning) {
       positionIronAtIdle();
     }
@@ -674,6 +762,8 @@
   function applyCard(card) {
     stopAutoIroning();
     stopIronSound();
+    state.revealRequest += 1;
+    stopFinishReveal();
     state.currentCard = card;
     state.completed = false;
     state.started = false;
@@ -685,6 +775,7 @@
     dom.taskTag.textContent = card.tag;
     dom.resultArt.src = card.art;
     dom.resultArt.alt = "";
+    dom.revealCaptionText.textContent = "";
     dom.board.classList.remove("is-finished", "has-started", "is-ironing");
     dom.board.setAttribute(
       "aria-label",
@@ -736,6 +827,10 @@
     stopIronSound();
     dom.board.classList.remove("is-ironing");
     dom.board.classList.add("is-finished");
+    dom.revealCaptionText.textContent = state.currentCard.lines[0].replace(
+      /[，。]/g,
+      "",
+    );
     dom.ironCursor.classList.remove("is-tracking", "is-ironing");
     dom.ironCursor.classList.add("is-put-away");
     dom.resultArt.alt = state.currentCard.alt;
@@ -746,7 +841,10 @@
     state.todayCount += 1;
     saveDailyCount();
     updateDailyCountCopy();
-    spawnPaperBits();
+    const requestId = state.revealRequest + 1;
+    state.revealRequest = requestId;
+    dom.board.classList.add("is-revealing");
+    void startFinishReveal(state.currentCard, requestId);
     playCompletionChime();
     dom.liveRegion.textContent = `已经熨平：${state.currentCard.worry}。点击“收下这张”查看并保存结果。`;
   }
@@ -923,16 +1021,53 @@
     }
   }
 
+  function resetResultTilt() {
+    dom.shareArtFrame.classList.remove("is-tilting");
+    dom.shareArtFrame.style.removeProperty("--tilt-x");
+    dom.shareArtFrame.style.removeProperty("--tilt-y");
+    dom.shareArtFrame.style.removeProperty("--shine-left");
+    dom.shareArtFrame.style.removeProperty("--shine-opacity");
+  }
+
+  function updateResultTilt(event) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    const bounds = dom.shareArtFrame.getBoundingClientRect();
+    const horizontal = clamp((event.clientX - bounds.left) / bounds.width, 0, 1);
+    const vertical = clamp((event.clientY - bounds.top) / bounds.height, 0, 1);
+    dom.shareArtFrame.style.setProperty(
+      "--tilt-x",
+      `${((0.5 - vertical) * 6.5).toFixed(2)}deg`,
+    );
+    dom.shareArtFrame.style.setProperty(
+      "--tilt-y",
+      `${((horizontal - 0.5) * 8.5).toFixed(2)}deg`,
+    );
+    dom.shareArtFrame.style.setProperty("--shine-left", `${18 + horizontal * 64}%`);
+    dom.shareArtFrame.style.setProperty("--shine-opacity", "0.74");
+    dom.shareArtFrame.classList.add("is-tilting");
+  }
+
   function openResultDialog() {
     if (!state.completed) {
       return;
     }
     populateResult(state.currentCard);
+    resetResultTilt();
+    dom.resultSheet.classList.remove("is-revealing");
+    window.clearTimeout(state.resultRevealTimer);
     if (typeof dom.resultDialog.showModal === "function") {
       dom.resultDialog.showModal();
     } else {
       dom.resultDialog.setAttribute("open", "");
     }
+    window.requestAnimationFrame(() => {
+      dom.resultSheet.classList.add("is-revealing");
+      state.resultRevealTimer = window.setTimeout(() => {
+        dom.resultSheet.classList.remove("is-revealing");
+      }, 1250);
+    });
   }
 
   function closeDialog(dialog) {
@@ -1169,6 +1304,14 @@
       selectNextCard();
     });
     dom.saveButton.addEventListener("click", saveResultCard);
+    dom.shareArtFrame.addEventListener("pointermove", updateResultTilt);
+    dom.shareArtFrame.addEventListener("pointerleave", resetResultTilt);
+    dom.shareArtFrame.addEventListener("pointercancel", resetResultTilt);
+    dom.resultDialog.addEventListener("close", () => {
+      window.clearTimeout(state.resultRevealTimer);
+      dom.resultSheet.classList.remove("is-revealing");
+      resetResultTilt();
+    });
 
     dom.closeDialogButtons.forEach((button) => {
       button.addEventListener("click", () => {
@@ -1201,6 +1344,7 @@
     updateSoundUi();
     bindEvents();
     applyCard(cards[state.cardIndex]);
+    preloadRevealRuntime();
     if ("ResizeObserver" in window) {
       const resizeObserver = new ResizeObserver(() => {
         if (!state.dragging && !state.autoIroning && !state.completed) {
