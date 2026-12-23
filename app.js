@@ -46,7 +46,7 @@
     canvas: document.querySelector("#wrinkleCanvas"),
     finishCanvas: document.querySelector("#finishCanvas"),
     resultArt: document.querySelector("#resultArt"),
-    revealCaptionText: document.querySelector("#revealCaptionText"),
+    revealPlaqueText: document.querySelector("#revealPlaqueText"),
     worrySlip: document.querySelector("#worrySlip"),
     worryText: document.querySelector("#worryText"),
     taskTag: document.querySelector("#taskTag"),
@@ -136,11 +136,12 @@
 
   function loadRevealRuntime() {
     if (!revealRuntimePromise) {
-      revealRuntimePromise = import("./reveal-three.js?v=20261223-3")
+      revealRuntimePromise = import("./reveal-three.js?v=20261223-5")
         .then(({ createFinishReveal }) => {
           revealRuntime = createFinishReveal({
             canvas: dom.finishCanvas,
             board: dom.board,
+            playArea: dom.playArea,
           });
           return revealRuntime;
         })
@@ -165,7 +166,18 @@
       revealRuntime.stop();
       revealRuntime.resetPointer();
     }
-    dom.board.classList.remove("has-webgl-finish", "is-revealing");
+    dom.playArea.classList.remove("has-reveal");
+  }
+
+  function setRevealPaused(shouldPause) {
+    if (!revealRuntime || !state.completed) {
+      return;
+    }
+    if (shouldPause) {
+      revealRuntime.freeze();
+    } else {
+      revealRuntime.resume();
+    }
   }
 
   async function startFinishReveal(card, requestId) {
@@ -190,11 +202,11 @@
       ) {
         return;
       }
-      dom.board.classList.add("has-webgl-finish");
+      dom.playArea.classList.add("has-reveal");
       runtime.play();
     } catch {
       if (requestId === state.revealRequest && state.completed) {
-        dom.board.classList.remove("has-webgl-finish");
+        dom.playArea.classList.remove("has-reveal");
         spawnPaperBits();
       }
     }
@@ -775,7 +787,7 @@
     dom.taskTag.textContent = card.tag;
     dom.resultArt.src = card.art;
     dom.resultArt.alt = "";
-    dom.revealCaptionText.textContent = "";
+    dom.revealPlaqueText.textContent = "";
     dom.board.classList.remove("is-finished", "has-started", "is-ironing");
     dom.board.setAttribute(
       "aria-label",
@@ -827,7 +839,7 @@
     stopIronSound();
     dom.board.classList.remove("is-ironing");
     dom.board.classList.add("is-finished");
-    dom.revealCaptionText.textContent = state.currentCard.lines[0].replace(
+    dom.revealPlaqueText.textContent = state.currentCard.lines[0].replace(
       /[，。]/g,
       "",
     );
@@ -843,7 +855,6 @@
     updateDailyCountCopy();
     const requestId = state.revealRequest + 1;
     state.revealRequest = requestId;
-    dom.board.classList.add("is-revealing");
     void startFinishReveal(state.currentCard, requestId);
     playCompletionChime();
     dom.liveRegion.textContent = `已经熨平：${state.currentCard.worry}。点击“收下这张”查看并保存结果。`;
@@ -1055,6 +1066,7 @@
     }
     populateResult(state.currentCard);
     resetResultTilt();
+    setRevealPaused(true);
     dom.resultSheet.classList.remove("is-revealing");
     window.clearTimeout(state.resultRevealTimer);
     if (typeof dom.resultDialog.showModal === "function") {
@@ -1311,6 +1323,7 @@
       window.clearTimeout(state.resultRevealTimer);
       dom.resultSheet.classList.remove("is-revealing");
       resetResultTilt();
+      setRevealPaused(false);
     });
 
     dom.closeDialogButtons.forEach((button) => {
