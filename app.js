@@ -428,9 +428,11 @@
 
   function updateProgressUi(progress) {
     const percent = state.completed ? 100 : Math.min(99, Math.round(progress * 100));
+    const filledProgress = state.completed ? 1 : clamp(progress, 0, 1);
     dom.progressText.textContent = `${percent}%`;
     dom.progressBar.setAttribute("aria-valuenow", String(percent));
-    dom.progressFill.style.transform = `scaleX(${clamp(progress, 0, 1)})`;
+    dom.progressFill.style.width = `${filledProgress * 100}%`;
+    dom.progressFill.classList.toggle("is-complete", state.completed);
   }
 
   function refreshProgress() {
