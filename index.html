@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f0e8d9" />
+    <meta
+      name="description"
+      content="情绪熨斗铺：按住熨斗，把皱巴巴的烦恼慢慢熨平，收下一张原创治愈插画。"
+    />
+    <meta property="og:title" content="情绪熨斗铺｜把皱巴巴的今天熨平" />
+    <meta
+      property="og:description"
+      content="一款给追番人和程序员准备的轻量解压小游戏。"
+    />
+    <meta property="og:type" content="website" />
+    <title>情绪熨斗铺｜把皱巴巴的今天熨平</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#game">直接开始熨</a>
+
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="情绪熨斗铺首页">
+        <img src="assets/favicon.svg" alt="" width="46" height="46" />
+        <span class="brand-copy">
+          <strong>情绪熨斗铺</strong>
+          <small>EMOTION IRON</small>
+        </span>
+      </a>
+
+      <nav class="header-actions" aria-label="页面控制">
+        <button
+          class="text-button sound-toggle"
+          id="soundToggle"
+          type="button"
+          aria-pressed="true"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5v5h3.6l4.4 3.5V6L7.6 9.5H4Z" />
+            <path class="sound-wave" d="M15.3 9c1.1 1.7 1.1 4.3 0 6" />
+            <path class="sound-wave" d="M18.2 6.4c2.7 3.1 2.7 8.1 0 11.2" />
+          </svg>
+          <span>声音</span>
+          <span class="sound-state" id="soundState">开</span>
+        </button>
+        <button class="text-button" id="howButton" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M9.8 9.5a2.4 2.4 0 0 1 4.7.8c0 1.8-2.5 1.9-2.5 3.7" />
+            <path d="M12 17.1h.01" />
+          </svg>
+          <span>怎么玩</span>
+        </button>
+      </nav>
+    </header>
+
+    <main class="page-main">
+      <section class="intro" aria-labelledby="pageTitle">
+        <div class="intro-copy">
+          <p class="issue-line">
+            <span>VOL. 01</span>
+            <span class="issue-rule" aria-hidden="true"></span>
+            <span id="dateLabel">今日营业</span>
+          </p>
+          <h1 id="pageTitle">
+            把皱巴巴的<br />
+            <span class="highlight-word"><span>今天</span></span>，<br />
+            熨平。
+          </h1>
+          <p class="intro-lede">
+            给追番吃刀、改不完的需求，还有那些说不出口的小崩溃，留一张平整的空白。
+          </p>
+        </div>
+
+        <div class="ritual" aria-label="玩法步骤">
+          <div class="ritual-step">
+            <span class="ritual-number">01</span>
+            <p>
+              <strong>领一张烦恼</strong>
+              <small>追番破防、周五改需求，都很常见。</small>
+            </p>
+          </div>
+          <div class="ritual-step">
+            <span class="ritual-number">02</span>
+            <p>
+              <strong>按住熨斗来回拖</strong>
+              <small>褶皱会跟着你的手，一点点舒展开。</small>
+            </p>
+          </div>
+          <div class="ritual-step">
+            <span class="ritual-number">03</span>
+            <p>
+              <strong>收下一张治愈签</strong>
+              <small>今天可以停在这里，什么都不用解决。</small>
+            </p>
+          </div>
+        </div>
+
+        <div class="intro-foot">
+          <div class="daily-count">
+            <span class="count-orb" id="todayCount">0</span>
+            <p>
+              <strong>今天已熨平</strong>
+              <small id="todayCountLabel">第一张，等你来</small>
+            </p>
+          </div>
+          <p class="credit">原创互动小游戏<br />给追番的人和写代码的人</p>
+        </div>
+      </section>
+
+      <section class="play-section" id="game" aria-labelledby="stageHeading">
+        <div class="stage-toolbar">
+          <div class="stage-title">
+            <span class="status-dot" aria-hidden="true"></span>
+            <h2 id="stageHeading">工作台</h2>
+          </div>
+          <p id="taskTag">追番破防</p>
+        </div>
+
+        <div class="play-area" id="playArea">
+          <div class="ambient-word" aria-hidden="true">呼——</div>
+
+          <div class="worry-slip" id="worrySlip">
+            <span>今天的烦恼</span>
+            <p id="worryText">昨晚又被剧透了</p>
+          </div>
+
+          <div class="paper-shadow" aria-hidden="true"></div>
+          <div
+            class="paper-board"
+            id="paperBoard"
+            tabindex="0"
+            role="application"
+            aria-label="熨烫烦恼纸。按住鼠标或手指来回拖动，也可以按住空格键自动熨平。"
+            aria-describedby="boardInstructions"
+          >
+            <img
+              class="result-art"
+              id="resultArt"
+              src="assets/illustrations/spoiler.svg"
+              alt=""
+              draggable="false"
+            />
+            <canvas
+              id="wrinkleCanvas"
+              width="840"
+              height="840"
+              aria-hidden="true"
+            ></canvas>
+            <div class="finish-stamp" aria-hidden="true">
+              <span>已熨平</span>
+              <small>100%</small>
+            </div>
+            <div class="idle-cue" id="idleCue" aria-hidden="true">
+              <svg viewBox="0 0 96 34">
+                <path d="M5 19c19-14 38-14 59 0 10 7 20 7 27 2" />
+                <path d="m82 14 9 7-11 4" />
+              </svg>
+              <span>按住，来回拖</span>
+            </div>
+          </div>
+
+          <div class="iron-cursor" id="ironCursor" aria-hidden="true">
+            <span class="steam steam-one"></span>
+            <span class="steam steam-two"></span>
+            <span class="steam steam-three"></span>
+            <img src="assets/iron.svg" alt="" draggable="false" />
+          </div>
+        </div>
+
+        <div class="console">
+          <div class="progress-head">
+            <span>平整度</span>
+            <strong id="progressText">0%</strong>
+          </div>
+          <div
+            class="progress-track"
+            id="progressBar"
+            role="progressbar"
+            aria-label="熨平进度"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
+            <span id="progressFill"></span>
+          </div>
+          <div class="console-actions">
+            <p id="boardInstructions">
+              <kbd>空格</kbd> 按住也可以自动熨
+            </p>
+            <div class="button-group">
+              <button
+                class="round-button"
+                id="resetButton"
+                type="button"
+                aria-label="换一张烦恼"
+                title="换一张烦恼"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M19.3 8.2A8 8 0 1 0 20 14" />
+                  <path d="M19.5 4.5v4.4h-4.4" />
+                </svg>
+              </button>
+              <button
+                class="primary-button"
+                id="collectButton"
+                type="button"
+                disabled
+              >
+                <span id="collectButtonText">再熨一会儿</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12h13" />
+                  <path d="m13 6 6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <dialog class="modal" id="howDialog" aria-labelledby="howTitle">
+      <div class="modal-card how-card">
+        <button class="dialog-close" type="button" data-close-dialog aria-label="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+        <p class="modal-kicker">操作只有一件事</p>
+        <h2 id="howTitle">拿稳熨斗，<br />慢慢把纸熨平。</h2>
+        <div class="how-steps">
+          <div>
+            <span>01</span>
+            <strong>按住纸张</strong>
+            <p>在皱纸上按住鼠标、手指，或者先聚焦纸张再按住空格。</p>
+          </div>
+          <div>
+            <span>02</span>
+            <strong>来回拖动</strong>
+            <p>不用找固定路线，哪里还皱着就熨哪里。</p>
+          </div>
+          <div>
+            <span>03</span>
+            <strong>等待展开</strong>
+            <p>平整度到 100% 后，下面会露出一张原创治愈签。</p>
+          </div>
+        </div>
+        <button class="primary-button modal-confirm" type="button" data-close-dialog>
+          <span>知道了，开始熨</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 12h13" />
+            <path d="m13 6 6 6-6 6" />
+          </svg>
+        </button>
+      </div>
+    </dialog>
+
+    <dialog class="modal" id="resultDialog" aria-labelledby="resultTitle">
+      <div class="modal-card result-sheet">
+        <button class="dialog-close" type="button" data-close-dialog aria-label="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+        <div class="share-art-frame">
+          <img id="shareArt" src="assets/illustrations/spoiler.svg" alt="" />
+          <span class="share-stamp">已熨平 · 100%</span>
+        </div>
+        <div class="result-copy">
+          <p class="result-origin"><span id="shareTag">追番破防</span> · <span id="shareWorry">今晚先不内耗</span></p>
+          <h2 id="resultTitle">今天先不内耗，<br />明天再继续追番。</h2>
+          <p class="result-side" id="shareSideNote">这张平整的小纸片，已经替你收好。</p>
+        </div>
+        <div class="result-actions">
+          <button class="secondary-button" id="nextButton" type="button">再熨一张</button>
+          <button class="primary-button" id="saveButton" type="button">
+            <span id="saveButtonText">保存结果卡</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4v11" />
+              <path d="m7 11 5 5 5-5" />
+              <path d="M5 20h14" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="sr-only" id="liveRegion" aria-live="polite"></div>
+    <noscript>
+      <div class="noscript-note">这个解压小游戏需要启用 JavaScript 才能运行。</div>
+    </noscript>
+  </body>
+</html>
